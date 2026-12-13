@@ -30,30 +30,48 @@ let O={},ac=null,gn,on=false,ho=0,W,H,bright=.9,mood=.4,t0=performance.now(),sp=
 function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
 addEventListener('resize',size);size();
 const n=(t,f,s)=>Math.sin(t*f+s)*.5+Math.sin(t*f*2.3+s*1.7)*.3+Math.sin(t*f*5.1+s*.3)*.2,hw=v=>(v%360+360)%360;
+let lean=0,leanT=0;
+const FL=[[.5,.62,1,0]],MC=[[.3,.6,.72,1],[.54,.68,.6,2],[.74,.56,.8,3]];
+function shape(fx,fy,w,h,tip){x.beginPath();x.moveTo(fx,fy+w*.5);x.bezierCurveTo(fx-w*1.3,fy+w*.4,fx-w+tip*.2,fy-h*.45,fx+tip,fy-h);x.bezierCurveTo(fx+w+tip*.2,fy-h*.45,fx+w*1.3,fy+w*.4,fx,fy+w*.5);x.fill()}
 function frame(now){
- const t=(now-t0)/1000,S=O.s||100;
+ const t=(now-t0)/1000,S=O.s||100,G=O.g||.6,m=Math.min(W,H);
  if(Math.random()<.004*(.3+mood))sp=1;
  sp*=.93;
+ if(Math.random()<.002*(.3+mood))leanT=Math.random()*2-1;
+ leanT*=.993;lean+=(leanT-lean)*.03;
  let f=1-.12*mood*(n(t,3,1)*.5+.5)-.06*n(t,9,4)*mood-.25*sp*Math.random();
- f=Math.max(.35,f)*bright;if(O.br)f*=.72+.28*Math.sin(t*1.05);if(O.mc)f*=.55;
- const cx=W*(.5+.08*n(t,.7,2)*(.5+mood)),cy=H*(.55+.05*n(t,.5,5));
- const hue=28+ho+6*n(t,.4,3)-6*sp,R=Math.max(W,H)*(1.05+.08*n(t,1.3,7));
- const g=x.createRadialGradient(cx,cy,0,cx,cy,R);
- g.addColorStop(0,`hsl(${hw(hue+10)},${S}%,${62*f}%)`);
- g.addColorStop(.35,`hsl(${hw(hue)},${S}%,${42*f}%)`);
- g.addColorStop(.75,`hsl(${hw(hue-12)},${S}%,${16*f}%)`);
- g.addColorStop(1,`hsl(${hw(hue-16)},${S}%,${5*f}%)`);
- x.fillStyle=g;x.fillRect(0,0,W,H);
+ f=Math.max(.35,f)*bright;if(O.br)f*=.72+.28*Math.sin(t*1.05);
+ const hue=28+ho+6*n(t,.4,3)-6*sp;
+ x.globalCompositeOperation='source-over';x.fillStyle='#000';x.fillRect(0,0,W,H);
  x.globalCompositeOperation='lighter';
- if(O.mc)[[.25,.4,1],[.6,.68,2],[.8,.3,3]].forEach(([px,py,k])=>{const fk=bright*Math.max(.3,1-.2*(n(t,3+k*.7,k*11)*.5+.5)-.08*n(t,8+k,k*3)-(k==2?.3*sp*Math.random():0));const gx=W*(px+.03*n(t,.8,k*5)),gy=H*(py+.03*n(t,.6,k*7)),r=Math.max(W,H)*.5;const q=x.createRadialGradient(gx,gy,0,gx,gy,r);q.addColorStop(0,`hsla(${hw(hue+8-k*3)},100%,${48*fk}%,.85)`);q.addColorStop(1,'hsla(20,100%,0%,0)');x.fillStyle=q;x.fillRect(0,0,W,H)});
- if(O.mo){const q=x.createRadialGradient(W*.2,H*.08,0,W*.2,H*.08,Math.max(W,H)*.9);q.addColorStop(0,`hsla(212,35%,${40*bright}%,.5)`);q.addColorStop(1,'hsla(212,35%,0%,0)');x.fillStyle=q;x.fillRect(0,0,W,H)}
- if(O.sh)for(let k=0;k<9;k++){const a=Math.max(0,Math.sin(t*(.7+k*.13)+k*2.1))**12;if(a<.02)continue;const gx=W*((k*.618+.1)%1),gy=H*((k*.382+.2)%1)+H*.02*Math.sin(t*.3+k),r=Math.min(W,H)*.035;const q=x.createRadialGradient(gx,gy,0,gx,gy,r);q.addColorStop(0,`hsla(45,90%,85%,${.55*a*bright})`);q.addColorStop(1,'hsla(45,90%,50%,0)');x.fillStyle=q;x.fillRect(gx-r,gy-r,2*r,2*r)}
+ const fl=(O.mc?MC:FL).map(([px,py,sc,k])=>{
+  const s=m*.34*sc*(O.fs||1),fh=s*(1+.08*mood*n(t,6+k,k*3)+.04*n(t,11+k,k*5)-.18*sp*(k<2?1:.5)),
+   tip=fh*(.05*n(t,1.3+k*.2,k*7)*(.5+mood)+.22*lean*(1-k*.15)),fx=W*px,fy=H*py,fk=f*(1-.1*n(t,8+k,k*2)*mood);
+  const gx=fx+tip*.5,gy=fy-fh*.35,R=Math.max(W,H)*G*sc*(1+.05*n(t,1.3,7+k)),q=x.createRadialGradient(gx,gy,0,gx,gy,R);
+  q.addColorStop(0,`hsl(${hw(hue+10)},${S}%,${(O.mc?36:54)*fk}%)`);
+  q.addColorStop(.18,`hsl(${hw(hue)},${S}%,${(O.mc?22:34)*fk}%)`);
+  q.addColorStop(.5,`hsl(${hw(hue-12)},${S}%,${(O.mc?7:11)*fk}%)`);
+  q.addColorStop(1,'#000');x.fillStyle=q;x.fillRect(0,0,W,H);
+  return [fx,fy,s*.2*(1+.05*n(t,9,k)),fh,tip,fk];
+ });
+ if(O.mo){const q=x.createRadialGradient(W*.2,H*.08,0,W*.2,H*.08,Math.max(W,H)*.9);q.addColorStop(0,`hsla(212,35%,${32*bright}%,.5)`);q.addColorStop(1,'hsla(212,35%,0%,0)');x.fillStyle=q;x.fillRect(0,0,W,H)}
+ if(O.sh)for(let k=0;k<9;k++){const a=Math.max(0,Math.sin(t*(.7+k*.13)+k*2.1))**12;if(a<.02)continue;const gx=W*((k*.618+.1)%1),gy=H*((k*.382+.2)%1)+H*.02*Math.sin(t*.3+k),r=m*.035;const q=x.createRadialGradient(gx,gy,0,gx,gy,r);q.addColorStop(0,`hsla(45,90%,85%,${.55*a*bright})`);q.addColorStop(1,'hsla(45,90%,50%,0)');x.fillStyle=q;x.fillRect(gx-r,gy-r,2*r,2*r)}
  x.globalCompositeOperation='source-over';
+ fl.forEach(([fx,fy,w,fh,tip,fk])=>{
+  const a=Math.min(1,fk/.8+.15);
+  let g=x.createLinearGradient(0,fy+w*.5,0,fy-fh);
+  g.addColorStop(0,`hsla(40,100%,70%,${a})`);g.addColorStop(.45,`hsla(32,100%,56%,${.95*a})`);g.addColorStop(.8,`hsla(18,100%,45%,${.7*a})`);g.addColorStop(1,'hsla(8,100%,35%,0)');
+  x.shadowColor=`hsla(30,100%,55%,${.8*a})`;x.shadowBlur=w*1.6;x.fillStyle=g;shape(fx,fy,w,fh,tip);x.shadowBlur=0;
+  g=x.createLinearGradient(0,fy+w*.3,0,fy-fh*.6);
+  g.addColorStop(0,`hsla(50,100%,96%,${a})`);g.addColorStop(.6,`hsla(48,100%,85%,${.85*a})`);g.addColorStop(1,'hsla(45,100%,75%,0)');
+  x.fillStyle=g;shape(fx,fy-w*.05,w*.5,fh*.6,tip*.45);
+  x.fillStyle=`hsla(215,90%,60%,${.25*a})`;x.beginPath();x.ellipse(fx,fy+w*.25,w*.45,w*.22,0,0,7);x.fill();
+ });
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-const P=[['Romantic dinner',.8,.3,0],['Calm',.9,.08,4],['Lively',1,.75,0],['Fireplace',1,1,-7],['Low ember',.4,.2,-11],['Breathing',.85,.05,2,{br:1}],['Several candles',.9,.5,-2,{mc:1}],
-['Rose glow',.8,.25,-42,{s:62}],['Champagne',.9,.2,8,{s:78,sh:1}],['Wine bar',.5,.18,-27,{s:88}],['Moonlit',.75,.2,-2,{mo:1}]];
+const P=[['Flame',.9,.35,0,{g:.3}],['Romantic dinner',.8,.3,0],['Calm',.9,.08,4],['Lively',1,.75,0],['Fireplace',1,1,-7,{g:.85,fs:1.25}],['Low ember',.45,.2,-11,{g:.45,fs:.7}],['Breathing',.85,.05,2,{br:1}],['Several candles',.9,.5,-2,{mc:1,g:.4}],
+['Rose glow',.8,.25,-42,{s:62}],['Champagne',.9,.2,8,{s:78,sh:1}],['Wine bar',.55,.18,-27,{s:88,g:.5}],['Moonlit',.75,.2,-2,{mo:1}]];
 function pick(i){[,bright,mood,ho,O={}]=P[i];h.querySelectorAll('[data-i]').forEach((b,j)=>b.classList.toggle('on',j==i))}
 
 // music: each style = [name, bar seconds, lowpass Hz, bar(t,i)]
