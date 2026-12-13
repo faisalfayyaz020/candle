@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Candlelight</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Candle">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%}
+#h{position:fixed;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px;transition:opacity .6s}
+#h.off{opacity:0;pointer-events:none}
+#h button{font:15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #ffd9a088;background:#0006;color:#ffe2b8}
+#h button.on{background:#ffd9a0;color:#2a1200}
+#h p{width:100%;text-align:center;margin:4px 0 0;font:13px system-ui,sans-serif;color:#ffd9a0aa}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="h"></div>
+<script>
+{
+const cv=document.getElementById('c'),x=cv.getContext('2d'),h=document.getElementById('h');
+let mc=0,br=0,ac=null,gn,on=false,ho=0,W,H,bright=.9,mood=.4,t0=performance.now(),sp=0,wake=null;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+addEventListener('resize',size);size();
+const n=(t,f,s)=>Math.sin(t*f+s)*.5+Math.sin(t*f*2.3+s*1.7)*.3+Math.sin(t*f*5.1+s*.3)*.2;
+function frame(now){
+ const t=(now-t0)/1000;
+ if(Math.random()<.004*(.3+mood))sp=1;
+ sp*=.93;
+ let f=1-.12*mood*(n(t,3,1)*.5+.5)-.06*n(t,9,4)*mood-.25*sp*Math.random();
+ f=Math.max(.35,f)*bright;if(br)f*=.72+.28*Math.sin(t*1.05);if(mc)f*=.55;
+ const cx=W*(.5+.08*n(t,.7,2)*(.5+mood)),cy=H*(.55+.05*n(t,.5,5));
+ const hue=28+ho+6*n(t,.4,3)-6*sp,R=Math.max(W,H)*(1.05+.08*n(t,1.3,7));
+ const g=x.createRadialGradient(cx,cy,0,cx,cy,R);
+ g.addColorStop(0,`hsl(${hue+10},100%,${62*f}%)`);
+ g.addColorStop(.35,`hsl(${hue},100%,${42*f}%)`);
+ g.addColorStop(.75,`hsl(${hue-12},100%,${16*f}%)`);
+ g.addColorStop(1,`hsl(${hue-16},100%,${5*f}%)`);
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ if(mc){x.globalCompositeOperation='lighter';[[.25,.4,1],[.6,.68,2],[.8,.3,3]].forEach(([px,py,k])=>{const fk=bright*Math.max(.3,1-.2*(n(t,3+k*.7,k*11)*.5+.5)-.08*n(t,8+k,k*3)-(k==2?.3*sp*Math.random():0));const gx=W*(px+.03*n(t,.8,k*5)),gy=H*(py+.03*n(t,.6,k*7)),r=Math.max(W,H)*.5;const q=x.createRadialGradient(gx,gy,0,gx,gy,r);q.addColorStop(0,`hsla(${hue+8-k*3},100%,${48*fk}%,.85)`);q.addColorStop(1,'hsla(20,100%,0%,0)');x.fillStyle=q;x.fillRect(0,0,W,H)});x.globalCompositeOperation='source-over'}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+const P=[['Romantic dinner',.8,.3,0],['Calm',.9,.08,4],['Lively',1,.75,0],['Fireplace',1,1,-7],['Low ember',.4,.2,-11],['Breathing',.85,.05,2,1],['Several candles',.9,.5,-2,0,1]];
+function pick(i){[,bright,mood,ho,br=0,mc=0]=P[i];h.querySelectorAll('[data-i]').forEach((b,j)=>b.classList.toggle('on',j==i))}
+h.innerHTML=P.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('')+'<button id="s">Crackle: off</button><button id="m">Music: off</button><p>Tap the glow to hide or show these</p>';
+const sbt=document.getElementById('s'),mbt=document.getElementById('m');
+let am=null,mg,mus=false,mt,ci=0;const C=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]],mf=m=>440*2**((m-69)/12);
+function note(m,t,d,v,ty){const o=am.createOscillator(),g=am.createGain();o.type=ty;o.frequency.value=mf(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(ty=='sine'?.03:1.2));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(mg);o.start(t);o.stop(t+d+.1)}
+function bar(){if(!mus)return;const t=am.currentTime+.1,c=C[ci++%4];c.forEach(m=>note(m,t,4.6,.035,'triangle'));note(c[0]-12,t,4.6,.07,'sine');for(let i=0;i<8;i++)if(Math.random()<.6)note(c[Math.random()*4|0]+12,t+i*.5,1.8,.05,'sine')}
+function music(){try{if(!am){am=new AudioContext();mg=am.createGain();mg.gain.value=0;const lp=am.createBiquadFilter();lp.frequency.value=2200;mg.connect(lp).connect(am.destination)}mus=!mus;am.resume();mg.gain.setTargetAtTime(mus?.7:0,am.currentTime,.5);clearInterval(mt);if(mus){bar();mt=setInterval(bar,4000)}mbt.textContent='Music: '+(mus?'on':'off');mbt.classList.toggle('on',mus)}catch(e){}}
+function pop(){if(on){const b=ac.createBuffer(1,ac.sampleRate*.03|0,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*.15));const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=.1+Math.random()*.4;s.buffer=b;s.connect(g).connect(gn);s.start();if(Math.random()<.3*mood+.05)sp=Math.max(sp,.5)}setTimeout(pop,40+Math.random()*(Math.random()<.2?120:600))}
+function snd(){try{if(!ac){ac=new AudioContext();const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<len;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3}const s=ac.createBufferSource();s.buffer=buf;s.loop=true;const lp=ac.createBiquadFilter();lp.frequency.value=900;gn=ac.createGain();gn.gain.value=0;s.connect(lp).connect(gn).connect(ac.destination);s.start();pop()}on=!on;ac.resume();gn.gain.setTargetAtTime(on?.25:0,ac.currentTime,.3);sbt.textContent='Crackle: '+(on?'on':'off');sbt.classList.toggle('on',on)}catch(e){}}
+pick(0);
+h.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id=='s'){snd();return}if(b&&b.id=='m'){music();return}if(b){pick(+b.dataset.i);setTimeout(()=>h.classList.add('off'),800)}});
+let sx,sy,sb,sm,moved;
+addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;sb=bright;sm=mood;moved=false});
+addEventListener('pointermove',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>12)moved=true;
+ if(Math.abs(dy)>Math.abs(dx))bright=Math.min(1,Math.max(.15,sb-dy/H));else mood=Math.min(1,Math.max(0,sm+dx/W))});
+addEventListener('pointerup',async e=>{sx=null;if(e.target.closest('#h'))return;if(!moved){h.classList.toggle('off');try{await document.documentElement.requestFullscreen()}catch(e){}}
+ try{if(!wake&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){wake=null;[ac,am].forEach(a=>a&&a.resume())}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
